@@ -216,18 +216,22 @@ def status(game_dir, bdir=None):
                         detail=t("El mod se aplicó con otra copia de la herramienta y su copia de seguridad ya no "
                                  "está en:\n{path}", path=mk.get("backup_dir")))
         return dict(code="sin_backup", detail=t("Todavía no hay copia de seguridad."), applied=None)
+    # La version sola no decide: un parche que solo cambia el ejecutable deja los archivos del mod iguales
+    # y la copia de seguridad sigue sirviendo. Se compara el contenido.
     ver = game_version(game_dir)
+    updated = None
     if m.get("game_version") and ver != m["game_version"]:
-        return dict(code="actualizado", applied=None,
-                    detail=t("El juego cambió de versión ({old} -> {new}).", old=m["game_version"], new=ver))
+        updated = dict(code="actualizado", applied=None,
+                       detail=t("El juego cambió de versión ({old} -> {new}).", old=m["game_version"], new=ver))
     dat = m["by_name"][build_mod.DAT]; csv = m["by_name"][build_mod.CSV]
     assets = os.path.join(game_dir, "Assets")
     dsize = os.path.getsize(os.path.join(assets, build_mod.DAT))
     if dsize < dat["Size"]:
-        return dict(code="desconocido", applied=None, detail=t("El .dat es más chico que el original."))
+        return updated or dict(code="desconocido", applied=None, detail=t("El .dat es más chico que el original."))
     dh, _ = _hash_file(os.path.join(assets, build_mod.DAT), limit=dat["Size"])
     if dh != dat["SHA256"]:
-        return dict(code="desconocido", applied=None, detail=t("El .dat no coincide con la copia de seguridad."))
+        return updated or dict(code="desconocido", applied=None,
+                               detail=t("El .dat no coincide con la copia de seguridad."))
     ch, _ = _hash_file(os.path.join(assets, build_mod.CSV))
     if dsize == dat["Size"] and ch == csv["SHA256"]:
         return dict(code="original", applied=None, detail=t("Archivos originales."))
@@ -288,8 +292,7 @@ def restore(game_dir, log=print, progress=None, bdir=None):
     if not m:
         raise StateError(t("No hay copia de seguridad para restaurar."))
     _guard(game_dir)
-    ver = game_version(game_dir)
-    if m.get("game_version") and ver != m["game_version"]:
+    if status(game_dir, bdir)["code"] == "actualizado":
         raise StateError(t("La copia de seguridad es de otra versión del juego. Usá 'Verificar integridad' en Steam para "
                            "recuperar los archivos originales y luego crea una copia nueva."))
     total = sum(f["Size"] for f in m["files"])
@@ -311,7 +314,8 @@ def restore(game_dir, log=print, progress=None, bdir=None):
 
 
 def apply_mod(game_dir, target, keep_alerts=True, recolor_weapons=True, recolor_ninpo=True, keep_intro=False, recolor_logo=True,
-              recolor_particles=True, log=print, progress=None, bdir=None):
+              recolor_particles=True, recolor_markers=True, recolor_photos=True, recolor_items=False,
+              recolor_art=False, recolor_damage=False, recolor_boss=False, log=print, progress=None, bdir=None):
     """Aplica el mod con las opciones dadas, creando la copia de seguridad si hace falta."""
     bdir = bdir or resolve_backup_dir(game_dir)
     progress = progress or (lambda f, txt: None)
@@ -329,17 +333,25 @@ def apply_mod(game_dir, target, keep_alerts=True, recolor_weapons=True, recolor_
                                                  "carpeta backup y volvé a aplicar."))
     elif st["code"] == "desconocido":
         raise StateError(st["detail"] + "\n" + t("Usá 'Restaurar originales' o 'Verificar integridad' en Steam."))
+    m = read_manifest(bdir)
+    if m and m.get("game_version") != game_version(game_dir):
+        log(t("La versión del juego cambió pero los archivos del mod son los mismos: la copia de seguridad sigue sirviendo."))
+        m["game_version"] = game_version(game_dir)
+        write_manifest(m, bdir)
     start = 0.3 if st["code"] == "sin_backup" else 0.0
     summary = build_mod.apply(game_dir, tuple(target), keep_alerts=keep_alerts, recolor_weapons=recolor_weapons,
                               recolor_ninpo=recolor_ninpo, keep_intro=keep_intro, recolor_logo=recolor_logo,
-                              recolor_particles=recolor_particles, backup_dir=bdir, log=log,
+                              recolor_particles=recolor_particles, recolor_markers=recolor_markers,
+                              recolor_photos=recolor_photos, recolor_items=recolor_items, recolor_art=recolor_art,
+                              recolor_damage=recolor_damage, recolor_boss=recolor_boss, backup_dir=bdir, log=log,
                               progress=lambda f, txt: progress(start + (1 - start) * f, txt))
     assets = os.path.join(game_dir, "Assets")
     ch, _ = _hash_file(os.path.join(assets, build_mod.CSV))
     applied = dict(color=summary["target"], keep_alerts=keep_alerts, recolor_weapons=recolor_weapons,
                    recolor_ninpo=recolor_ninpo, keep_intro=keep_intro, recolor_logo=recolor_logo,
-                   recolor_particles=recolor_particles,
-                   date=datetime.datetime.now().isoformat(timespec="seconds"))
+                   recolor_particles=recolor_particles, recolor_markers=recolor_markers,
+                   recolor_photos=recolor_photos, recolor_items=recolor_items, recolor_art=recolor_art,
+                   recolor_damage=recolor_damage, recolor_boss=recolor_boss, date=datetime.datetime.now().isoformat(timespec="seconds"))
     dsize = os.path.getsize(os.path.join(assets, build_mod.DAT))
     write_state(applied=applied, game_dir=os.path.abspath(game_dir), dat_size=dsize, csv_sha256=ch)
     write_marker(game_dir, applied=applied, backup_dir=os.path.abspath(bdir), dat_size=dsize, csv_sha256=ch)

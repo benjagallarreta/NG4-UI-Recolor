@@ -23,12 +23,30 @@ EN = {
     "Buscar...": "Browse...",
     "Color de la interfaz": "Interface color",
     "Rueda: tono y saturación\nBarra: brillo": "Wheel: hue and saturation\nBar: brightness",
-    "Opciones": "Options",
-    "Recolorear también las alertas de gameplay\n(ataque imbloqueable, detección enemiga)":
-        "Also recolor the gameplay alerts\n(unblockable attack, enemy detection)",
-    "Recolorear los iconos del selector de armas y de ninpo": "Recolor the weapon selector and ninpo icons",
-    "Recolorear la intro, las cinemáticas de inicio y el logo\nde Ninja Gaiden 4 (GAIDEN y el 4)":
-        "Recolor the intro, the startup cinematics and the\nNinja Gaiden 4 logo (GAIDEN and the 4)",
+    "Recoloreado": "Recolor",
+    "Cinemáticas y logo de inicio": "Intro cinematics and logo",
+    "Barra de vida de los jefes": "Boss health bars",
+    "Ítems y accesorios": "Items and accessories",
+    "Arte conceptual de los personajes\n(advertencia: aplicar puede tardar varios minutos)":
+        "Character concept art\n(warning: applying can take several minutes)",
+    "Barras de vida de jefes recoloreadas: {boss}": "Boss health bars recolored: {boss}",
+    "arte lineal de armas (wpn_get_l_10/11)": "weapon line art (wpn_get_l_10/11)",
+    "iconos de la UI (ui_icon)": "UI icons (ui_icon)",
+    "pantalla de rangos y resultados (menu_08)": "ranks and results screen (menu_08)",
+    "sellos del modo foto (stmp_icon)": "photo mode stamps (stmp_icon)",
+    "miniaturas de enemigos (char_thum)": "enemy thumbnails (char_thum)",
+    "miniaturas de enemigos 2 (char_thum)": "enemy thumbnails 2 (char_thum)",
+    "miniaturas de enemigos de Rengoku (char_rengoku_thum)": "Rengoku enemy thumbnails (char_rengoku_thum)",
+    "El arte de los personajes está activado: este proceso puede tardar varios minutos.":
+        "Character art is on: this process can take several minutes.",
+    "arte de los personajes (char_tex, char_skin)": "character art (char_tex, char_skin)",
+    "sellos del modo foto a tamaño completo (photo_stmp)": "full-size photo mode stamps (photo_stmp)",
+    "marcos del modo foto (photo_frm)": "photo mode frames (photo_frm)",
+    "fondo de ítem obtenido (item_getbg)": "item obtained background (item_getbg)",
+    "imágenes de los tutoriales (TTR_SYS_IMG)": "tutorial images (TTR_SYS_IMG)",
+    "fotos de los NPC de las misiones secundarias (char_nnm)": "side-mission NPC portraits (char_nnm)",
+    "iconos de ítems y categorías (item_icon, itm_ctg)": "item and category icons (item_icon, itm_ctg)",
+    "iconos de accesorios (item_icon)": "accessory icons (item_icon)",
     "Vista previa (colores de la UI)": "Preview (UI colors)",
     "Original": "Original",
     "Con el mod": "With the mod",
@@ -74,6 +92,8 @@ EN = {
     "El juego cambió de versión ({old} -> {new}).": "The game version changed ({old} -> {new}).",
     "El .dat es más chico que el original.": "The .dat file is smaller than the original.",
     "El .dat no coincide con la copia de seguridad.": "The .dat file does not match the backup.",
+    "La versión del juego cambió pero los archivos del mod son los mismos: la copia de seguridad sigue sirviendo.":
+        "The game version changed but the modded files are the same: the backup is still valid.",
     "Mod aplicado (configuración desconocida).": "Mod applied (unknown settings).",
     "El índice no coincide con el .dat.": "The index does not match the .dat file.",
     "No es una carpeta válida de Ninja Gaiden 4:\n{path}": "Not a valid Ninja Gaiden 4 folder:\n{path}",
@@ -109,12 +129,12 @@ EN = {
     "No se encontró el juego en: {path}": "Game not found at: {path}",
     "No se encontró la copia de seguridad en: {path}": "Backup not found at: {path}",
     "Color objetivo: {color}  | alertas originales: {alerts}  | intro original: {intro}  | logo: {logo}  "
-    "| partículas: {particles}  | armas: {weapons}  | ninpo: {ninpo}":
+    "| partículas: {particles}  | armas: {weapons}  | ninpo: {ninpo}  | marcadores: {markers}  "
+    "| fotos: {photos}  | ítems: {items}  | arte: {art}  | daño: {damage}":
         "Target color: {color}  | original alerts: {alerts}  | original intro: {intro}  | logo: {logo}  "
-        "| particles: {particles}  | weapons: {weapons}  | ninpo: {ninpo}",
-    "Recolorear las partículas de la UI (caracteres y símbolos que caen, destellos)":
-        "Recolor the UI particles (falling characters and symbols, glows)",
-    "Conservados (alertas e intro): {n}": "Kept (alerts and intro): {n}",
+        "| particles: {particles}  | weapons: {weapons}  | ninpo: {ninpo}  | markers: {markers}  "
+        "| portraits: {photos}  | items: {items}  | art: {art}  | damage: {damage}",
+    "Conservados (según las opciones): {n}": "Kept (per the options): {n}",
     "ADVERTENCIA: no se encontró el dato de texto {pre} ({desc}); se omite.":
         "WARNING: text data {pre} ({desc}) not found; skipped.",
     "Datos de texto modificados: {n} colores en {assets} assets (etiquetas de color y estilos)":

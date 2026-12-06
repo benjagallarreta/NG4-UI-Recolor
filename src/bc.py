@@ -1,9 +1,10 @@
 """Recoloreo de texturas BC1/BC3/BC7 editando solo los endpoints rojos (sin recomprimir)."""
 import struct
 from functools import lru_cache
-from colormap import map_color
+from colormap import map_color, is_red
 
 _TARGET = None
+_TEST = None
 _MAP565 = None
 
 
@@ -17,17 +18,17 @@ def _enc565(r, g, b):
     return (round(r * 31 / 255) << 11) | (round(g * 63 / 255) << 5) | round(b * 31 / 255)
 
 
-def set_target(target):
-    """Fija el color objetivo y precalcula la tabla RGB565 -> RGB565."""
-    global _TARGET, _MAP565
+def set_target(target, test=is_red):
+    """Fija el color objetivo y el criterio, y precalcula la tabla RGB565 -> RGB565."""
+    global _TARGET, _TEST, _MAP565
     target = tuple(target)
-    if target == _TARGET:
+    if target == _TARGET and test is _TEST:
         return
     table = []
     for c in range(65536):
-        n = map_color(*_565(c), target)
+        n = map_color(*_565(c), target, test)
         table.append(_enc565(*n) if n else c)
-    _TARGET, _MAP565 = target, table
+    _TARGET, _TEST, _MAP565 = target, test, table
 
 
 def _swap_idx(idx, three_color):
@@ -127,7 +128,7 @@ def _bc7_block(blk, stats):
         for ch in range(3):
             f = fields[(slot[ch], e)]
             rgb.append(_deq(get(f), f[1], pbit[e] if slot[ch] < 3 or epb else None))
-        new = map_color(*rgb, _TARGET)
+        new = map_color(*rgb, _TARGET, _TEST)
         if new is None:
             continue
         for ch in range(3):

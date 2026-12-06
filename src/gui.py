@@ -14,7 +14,7 @@ import colormap, state, i18n
 from i18n import t
 
 APP_NAME = "NG4 UI Recolor"
-VERSION = "1.0"
+VERSION = "1.1"
 
 # Colores reales de la UI original (ocurrencias mas comunes), para la vista previa
 PALETTE = [("Acento principal", "FF5A6C"), ("Acento intenso", "FF4557"), ("Rojo puro", "FF0000"),
@@ -34,6 +34,14 @@ BG, PANEL, FIELD, FIELD_HI = "#131418", "#1D1F25", "#272A31", "#30343C"
 FG, MUTED, BTN, BTN_HI, BTN_OFF = "#ECEDF0", "#8D909A", "#2B2E36", "#363A44", "#23252B"
 LOG_BG, TRACK_OFF, ACCENT, ERROR = "#17181C", "#3A3D46", "#4C9AFF", "#F05A5A"
 FONT, FONT_B = "Segoe UI", "Segoe UI Semibold"
+
+# Opciones que ya no se eligen en la ventana: siempre con estos valores
+FIXED_OPTIONS = dict(recolor_particles=True,                     # particulas de los menus
+                     recolor_weapons=True, recolor_ninpo=True,   # iconos de armas y de ninpo
+                     recolor_markers=True,                       # marcador de fijado de enemigos
+                     recolor_photos=True,                        # fotos de NPC y miniaturas de enemigos
+                     keep_alerts=True,                           # alertas de gameplay: color original
+                     recolor_damage=False)                       # daño y poca vida del jugador: rojos
 
 SCALE = 1.0                                       # factor de escala DPI (lo fija App)
 
@@ -69,14 +77,16 @@ def _ink(hx):
     return "#111216" if (0.299 * r + 0.587 * g + 0.114 * b) > 150 else "#F4F5F7"
 
 
-_CORNERS = {}
+_CORNER_DATA = {}                     # pixeles de esquinas ya calculadas (solo datos, sin objetos GDI)
 
 
-def _corner(widget, r, fill, outer, which):
-    """Esquina redondeada suavizada (r x r) de color fill sobre outer, cacheada."""
-    key = (id(widget._root()), r, fill, outer, which)
-    img = _CORNERS.get(key)
-    if img is None:
+def _corner_data(r, fill, outer, which):
+    """Pixeles de una esquina redondeada suavizada (r x r) de color fill sobre outer, en formato PhotoImage.put."""
+    key = (r, fill, outer, which)
+    data = _CORNER_DATA.get(key)
+    if data is None:
+        if len(_CORNER_DATA) > 4000:      # la rueda genera colores sin fin: se acota la cache
+            _CORNER_DATA.clear()
         cx = r if which in ("nw", "sw") else 0
         cy = r if which in ("nw", "ne") else 0
         f, o = _rgb(fill), _rgb(outer)
@@ -88,14 +98,33 @@ def _corner(widget, r, fill, outer, which):
                              for i in range(4) for j in range(4))
                 row.append(_hex(_mix(f, o, inside / 16)))
             rows.append("{" + " ".join(row) + "}")
-        img = tk.PhotoImage(master=widget, width=r, height=r)
-        img.put(" ".join(rows))
-        _CORNERS[key] = img
+        data = _CORNER_DATA[key] = " ".join(rows)
+    return data
+
+
+def _corner(cv, slot, r, fill, outer, which):
+    """Imagen de esquina propia del canvas, reutilizada entre redibujados.
+
+    Cada PhotoImage ocupa objetos GDI de Windows (limite: 10.000 por proceso). Crear una por color, como
+    hacia la cache anterior, agotaba ese limite al arrastrar la rueda de color y Tk se cerraba.
+    """
+    pool = cv.__dict__.setdefault("_corner_pool", {})
+    img, last = pool.get((slot, which), (None, None))
+    want = (r, fill, outer)
+    if img is None or img.width() != r:
+        img = tk.PhotoImage(master=cv, width=r, height=r)
+        last = None
+    if last != want:
+        img.put(_corner_data(r, fill, outer, which), to=(0, 0))
+    pool[(slot, which)] = (img, want)
     return img
 
 
-def round_rect(cv, x0, y0, x1, y1, r, fill, outer, tags=()):
-    """Rectangulo redondeado con bordes suavizados (outer = color de fondo detras)."""
+def round_rect(cv, x0, y0, x1, y1, r, fill, outer, tags=(), slot=0):
+    """Rectangulo redondeado con bordes suavizados (outer = color de fondo detras).
+
+    slot distingue los rectangulos que un mismo canvas dibuja a la vez (cada uno usa sus propias esquinas).
+    """
     x0, y0, x1, y1 = int(x0), int(y0), int(x1), int(y1)
     r = int(max(0, min(r, (x1 - x0) // 2, (y1 - y0) // 2)))
     if r == 0:
@@ -104,7 +133,7 @@ def round_rect(cv, x0, y0, x1, y1, r, fill, outer, tags=()):
     cv.create_rectangle(x0 + r, y0, x1 - r, y1, fill=fill, width=0, tags=tags)
     cv.create_rectangle(x0, y0 + r, x1, y1 - r, fill=fill, width=0, tags=tags)
     for which, x, y in (("nw", x0, y0), ("ne", x1 - r, y0), ("sw", x0, y1 - r), ("se", x1 - r, y1 - r)):
-        cv.create_image(x, y, anchor="nw", image=_corner(cv, r, fill, outer, which), tags=tags)
+        cv.create_image(x, y, anchor="nw", image=_corner(cv, slot, r, fill, outer, which), tags=tags)
 
 
 # ---------------------------------------------------------------------------- widgets
@@ -241,7 +270,7 @@ class Toggle(tk.Frame):
         x = self.w - m - d if on else m
         self.sw.delete("all")
         round_rect(self.sw, 0, 0, self.w, self.h, self.h // 2, track, self.bg)
-        round_rect(self.sw, x, m, x + d, m + d, d // 2, "#FFFFFF" if on else "#C4C6CD", track)
+        round_rect(self.sw, x, m, x + d, m + d, d // 2, "#FFFFFF" if on else "#C4C6CD", track, slot=1)
 
     def set_accent(self, color):
         self.accent = color
@@ -276,7 +305,7 @@ class Progress(tk.Canvas):
         round_rect(self, 0, 0, w, h, h // 2, FIELD, self.outer)
         fw = int(w * self.frac)
         if fw >= h:
-            round_rect(self, 0, 0, fw, h, h // 2, self.accent, FIELD)
+            round_rect(self, 0, 0, fw, h, h // 2, self.accent, FIELD, slot=1)
 
     def set(self, frac):
         self.frac = max(0.0, min(1.0, frac))
@@ -412,6 +441,29 @@ def _enable_dpi():
         pass
 
 
+def _work_area(win):
+    """Area util del monitor de la ventana (sin barra de tareas) y alto del marco: (x, y, w, h, marco)."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+        u = ctypes.windll.user32
+
+        class MONITORINFO(ctypes.Structure):
+            _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT),
+                        ("rcWork", wintypes.RECT), ("dwFlags", wintypes.DWORD)]
+        u.MonitorFromWindow.restype = ctypes.c_void_p
+        u.MonitorFromWindow.argtypes = [ctypes.c_void_p, wintypes.DWORD]
+        mon = u.MonitorFromWindow(int(win.wm_frame(), 16), 2)          # MONITOR_DEFAULTTONEAREST
+        mi = MONITORINFO(); mi.cbSize = ctypes.sizeof(MONITORINFO)
+        u.GetMonitorInfoW(ctypes.c_void_p(mon), ctypes.byref(mi))
+        r = mi.rcWork
+        # barra de titulo + bordes (SM_CYCAPTION, SM_CYSIZEFRAME, SM_CXPADDEDBORDER)
+        frame = u.GetSystemMetrics(4) + 2 * (u.GetSystemMetrics(33) + u.GetSystemMetrics(92))
+        return r.left, r.top, r.right - r.left, r.bottom - r.top, frame
+    except Exception:
+        return 0, 0, win.winfo_screenwidth(), win.winfo_screenheight() - S(48), S(40)
+
+
 def _dark_titlebar(win):
     """Barra de titulo oscura (Windows 10 1809+) y del color del fondo (Windows 11)."""
     try:
@@ -440,6 +492,8 @@ class App(tk.Tk):
         global SCALE
         super().__init__()
         SCALE = self.winfo_fpixels("1i") / 96.0
+        self._tk_scaling = float(self.tk.call("tk", "scaling"))         # escala de fuentes del sistema
+        self._zoom = 1.0                                                  # < 1 si la ventana no entra
         i18n.set_lang(state.read_state().get("lang") or "en")          # ingles por defecto
         self.title(f"{APP_NAME} {VERSION} - Ninja Gaiden 4")
         try:
@@ -453,10 +507,11 @@ class App(tk.Tk):
         self.color = tk.StringVar(value="FFFFFF")
         self.game = tk.StringVar()
         # opciones de la ventana; engine_options() las traduce al motor
-        self.alerts = tk.BooleanVar(value=False)         # recolorear tambien las alertas de gameplay
+        # (particulas, iconos de armas y ninpo, marcadores y fotos de NPC van siempre activados: ver FIXED_OPTIONS)
         self.intro = tk.BooleanVar(value=True)           # recolorear intro, cinematicas de inicio y logo
-        self.particles = tk.BooleanVar(value=True)       # recolorear particulas de la UI
-        self.icons = tk.BooleanVar(value=True)           # recolorear iconos de armas y de ninpo
+        self.boss = tk.BooleanVar(value=False)           # recolorear las barras de vida de los jefes
+        self.items = tk.BooleanVar(value=True)           # recolorear tambien items y accesorios
+        self.art = tk.BooleanVar(value=False)            # recolorear el arte de los personajes (tarda)
         self._build()
         self.color.trace_add("write", lambda *a: self._update_preview())
         self._update_preview()
@@ -479,8 +534,8 @@ class App(tk.Tk):
         super().destroy()
 
     # ------------------------------------------------------------------ UI
-    def _fit_window(self):
-        """Ajusta la ventana a su contenido (los paneles se acomodan en varias pasadas)."""
+    def _layout(self):
+        """Acomoda los paneles a su contenido (de adentro hacia afuera: un panel puede contener otro)."""
         self.minsize(1, 1)
         self.geometry("")
         cards, todo = [], [self]
@@ -489,15 +544,54 @@ class App(tk.Tk):
             todo.extend(w.winfo_children())
             if isinstance(w, Card):
                 cards.append(w)
-        for _ in range(3):                 # de adentro hacia afuera: un panel puede contener otro (campos)
+        for _ in range(3):
             self.update_idletasks()
             for c in reversed(cards):
                 c._fit()
+        self.update_idletasks()
+        return self.winfo_reqwidth(), self.winfo_reqheight()
+
+    def _set_zoom(self, zoom):
+        """Escala toda la interfaz (medidas y fuentes) respecto de la escala del sistema."""
+        global SCALE
+        self._zoom = zoom
+        SCALE = self._base_scale * zoom
+        self.tk.call("tk", "scaling", self._tk_scaling * zoom)
+
+    def _fit_window(self):
+        """Ajusta la ventana a su contenido y la achica si no entra en la pantalla (TV, 150%+, 720p)."""
+        if not hasattr(self, "_base_scale"):
+            self._base_scale = SCALE
+        w, h = self._layout()
+        ax, ay, aw, ah, frame = _work_area(self)
+        aw, ah = aw - S(16), ah - frame
+        # si no entra, se reduce la escala de toda la ventana (hasta 60%) y se reconstruye
+        for _ in range(4):
+            k = min(aw / w, ah / h)
+            if k >= 1 or self._zoom <= 0.6:
+                break
+            self._set_zoom(max(0.6, self._zoom * k * 0.98))
+            self._rebuild()
+            w, h = self._layout()
+        h = min(h, ah)                         # ultimo recurso: se recorta el registro (va al final)
+        w = min(w, aw)
+        self.minsize(min(w, S(900)), min(h, S(560)))
+        x = ax + max(0, (aw + S(16) - w) // 2)
+        y = ay + max(0, (ah - h) // 2)
+        self.geometry(f"{w}x{h}+{x}+{y}")
         self.update()
-        w, h = self.winfo_reqwidth(), self.winfo_reqheight()
-        h = min(h, self.winfo_screenheight() - S(90))      # pantallas chicas: se recorta el registro (va al final)
-        self.minsize(w, min(h, S(560)))
-        self.geometry(f"{w}x{h}")
+
+    def _rebuild(self):
+        """Vuelve a crear el contenido de la ventana (cambio de idioma o de escala)."""
+        log = self.log_txt.get("1.0", "end-1c")
+        status = getattr(self, "_status", None)
+        self.root_frame.destroy()
+        self._build()
+        if log:
+            self._append(log)
+        self._update_preview()
+        if status:
+            self._set_status(*status)
 
     def _card(self, parent, title=None, **kw):
         c = Card(parent, **kw)
@@ -537,7 +631,8 @@ class App(tk.Tk):
         self.status_lbl.pack(side="left", fill="x")
 
         mid = tk.Frame(root, bg=BG); mid.pack(fill="x", pady=S(14))
-        mid.columnconfigure(0, weight=1); mid.columnconfigure(1, weight=1)
+        for col in range(3):
+            mid.columnconfigure(col, weight=1)
 
         # --- color
         c = self._card(mid, t("Color de la interfaz"))
@@ -555,7 +650,7 @@ class App(tk.Tk):
 
         # --- vista previa
         v = self._card(mid, t("Vista previa (colores de la UI)"))
-        v.grid(row=0, column=1, sticky="nsew", padx=(S(7), 0))
+        v.grid(row=0, column=1, sticky="nsew", padx=S(7))
         grid = tk.Frame(v.body, bg=PANEL); grid.pack(fill="x")
         grid.columnconfigure(0, weight=1)
         self._label(grid, t("Original"), muted=True, size=9).grid(row=0, column=1, pady=(0, S(4)))
@@ -572,19 +667,17 @@ class App(tk.Tk):
             self.preview.append((hx, after))
 
         # --- opciones
-        o = self._card(root, t("Opciones"))
-        o.pack(fill="x")
+        o = self._card(mid, t("Recoloreado"))
+        o.grid(row=0, column=2, sticky="nsew", padx=(S(7), 0))
         og = tk.Frame(o.body, bg=PANEL); og.pack(fill="x")
-        og.columnconfigure(0, weight=1); og.columnconfigure(1, weight=1)
-        opts = [(t("Recolorear la intro, las cinemáticas de inicio y el logo\nde Ninja Gaiden 4 (GAIDEN y el 4)"),
-                 self.intro),
-                (t("Recolorear las partículas de la UI (caracteres y símbolos que caen, destellos)"), self.particles),
-                (t("Recolorear los iconos del selector de armas y de ninpo"), self.icons),
-                (t("Recolorear también las alertas de gameplay\n(ataque imbloqueable, detección enemiga)"), self.alerts)]
+        opts = [(t("Cinemáticas y logo de inicio"), self.intro),
+                (t("Barra de vida de los jefes"), self.boss),
+                (t("Ítems y accesorios"), self.items),
+                (t("Arte conceptual de los personajes\n(advertencia: aplicar puede tardar varios minutos)"), self.art)]
         self.toggles = []
         for i, (text, var) in enumerate(opts):
             tg = Toggle(og, text, var)
-            tg.grid(row=i // 2, column=i % 2, sticky="nw", pady=S(5), padx=(0, S(16)))
+            tg.pack(anchor="w", pady=S(4))
             self.toggles.append(tg)
 
         # --- acciones
@@ -600,7 +693,7 @@ class App(tk.Tk):
 
         lg = Card(root, fill=LOG_BG, radius=12, padx=12, pady=10, stretch=True)
         lg.pack(fill="both", expand=True)
-        self.log_txt = tk.Text(lg.body, height=5, bg=LOG_BG, fg="#A9ACB5", bd=0, wrap="word",
+        self.log_txt = tk.Text(lg.body, height=9, bg=LOG_BG, fg="#A9ACB5", bd=0, wrap="word",
                                font=("Consolas", 9), insertbackground=FG, highlightthickness=0,
                                selectbackground="#3D5A80")
         self.log_txt.pack(fill="both", expand=True)
@@ -642,6 +735,7 @@ class App(tk.Tk):
             tgl.set_accent(acc)
 
     def _set_status(self, text, color):
+        self._status = (text, color)
         self.status_lbl.configure(text=text)
         self.status_dot.set(color)
 
@@ -735,10 +829,10 @@ class App(tk.Tk):
                      date=ap["date"].replace("T", " "))
             if not getattr(self, "_keep_controls", False):     # al cambiar de idioma no se pisa la seleccion
                 self.color.set(ap["color"].lstrip("#"))
-                self.alerts.set(not ap.get("keep_alerts", True))
                 self.intro.set(not ap.get("keep_intro", False) or ap.get("recolor_logo", False))
-                self.particles.set(ap.get("recolor_particles", True))
-                self.icons.set(ap.get("recolor_weapons", True) or ap.get("recolor_ninpo", False))
+                self.boss.set(ap.get("recolor_boss", False))
+                self.items.set(ap.get("recolor_items", False))
+                self.art.set(ap.get("recolor_art", False))
         self._keep_controls = False
         self._set_status(text, color)
 
@@ -752,12 +846,7 @@ class App(tk.Tk):
             state.write_state(lang=i18n.get_lang())
         except OSError:
             pass
-        log = self.log_txt.get("1.0", "end-1c")
-        self.root_frame.destroy()
-        self._build()
-        if log:
-            self._append(log)
-        self._update_preview()
+        self._rebuild()
         self._fit_window()
         if state.is_game_dir(self.game.get()):
             self._keep_controls = True
@@ -772,12 +861,13 @@ class App(tk.Tk):
             self.refresh_status()
 
     def engine_options(self):
-        """Traduce los 4 interruptores de la ventana a los parametros del motor."""
-        intro, icons = self.intro.get(), self.icons.get()
-        return dict(keep_alerts=not self.alerts.get(),                 # alertas: opcional, desactivado
+        """Traduce los interruptores de la ventana a los parametros del motor."""
+        intro = self.intro.get()
+        return dict(FIXED_OPTIONS,
                     keep_intro=not intro, recolor_logo=intro,          # intro + cinematicas + logo
-                    recolor_particles=self.particles.get(),
-                    recolor_weapons=icons, recolor_ninpo=icons)        # iconos de armas + ninpo
+                    recolor_boss=self.boss.get(),                      # barras de jefes: desactivado
+                    recolor_items=self.items.get(),                    # items: desactivado
+                    recolor_art=self.art.get())                        # arte conceptual: desactivado
 
     def apply(self):
         tg = self.target()

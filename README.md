@@ -13,8 +13,12 @@
 ### What it does
 - Recolors menus, HUD, animations, tutorial prompts and the game logo with the color you choose.
 - Keeps the shading: bright reds become bright tones of your color, dark reds become dark tones.
-- Optional: intro and logo, menu particles, weapon and ninpo icons, and gameplay alerts
-  (alerts keep their original red by default).
+- Always included: menu particles, weapon and ninpo icons, enemy lock-on marker (the gold one for large
+  enemies is kept), side-mission NPC portraits and enemy thumbnails. Gameplay alerts, the player's damage and
+  low-health warning and the Bloodraven form icons keep their original red.
+- Optional, on by default: intro cinematics and logo, items and accessories (this changes part of the icon
+  artwork).
+- Optional, off by default: boss health bars and character concept art (applying can take several minutes).
 - Shows a preview before applying.
 
 ### Download
@@ -27,6 +31,7 @@ or from Nexus Mods (https://www.nexusmods.com/ninjagaidenfour/mods/128).
 3. Pick a color and click **Apply color**.
 4. Start the game.
 
+Applying with character art on takes about 3 minutes and adds about 180 MB to the game files.
 The first time, the tool saves a copy of the original game files (about 600 MB) next to the exe.
 To go back to the original red, click **Restore originals**.
 
@@ -39,7 +44,7 @@ To go back to the original red, click **Restore originals**.
   and apply your color again.
 - Some antivirus programs may warn about the exe: it is not digitally signed and it is packaged with
   PyInstaller, which often causes false positives. The full source code is in this repository, and you
-  can check the [VirusTotal scan](https://www.virustotal.com/gui/file/0083ef64c8b0a974f286c41f59281a8a4446dda2c50607b86e96b123b867b146) of v1.0 or build the exe yourself.
+  can check the [VirusTotal scan](https://www.virustotal.com/gui/file/8ee790eb68befbca9111f20bde97caa4d44353e1829f509d569e647d0eb13057) of v1.1 or build the exe yourself.
 
 ### Build from source
 Requires Windows and Python 3 (only the standard library is used at runtime).
@@ -60,8 +65,14 @@ Unofficial fan mod, not affiliated with Koei Tecmo or Team NINJA.
 ### Qué hace
 - Cambia el color de menús, HUD, animaciones, botones de los tutoriales y el logo del juego.
 - Respeta el sombreado: los rojos vivos pasan a tonos vivos de tu color y los oscuros, a tonos oscuros.
-- Opcional: intro y logo, partículas de los menús, iconos de armas y ninpo, y alertas de gameplay
-  (las alertas conservan su rojo original por defecto).
+- Siempre incluido: partículas de los menús, iconos de armas y ninpo, marcador de fijado de enemigos (el dorado de
+  los enemigos grandes se conserva), fotos de los NPC de las misiones secundarias y miniaturas de enemigos. Las
+  alertas de gameplay, el daño y el aviso de poca vida del jugador y los iconos de la forma Cuervo de Sangre
+  conservan su rojo original.
+- Opcional, activado por defecto: cinemáticas de la intro y logo, ítems y accesorios (cambia parte del dibujo de
+  los iconos).
+- Opcional, desactivado por defecto: barras de vida de los jefes y arte conceptual de los personajes (aplicar puede
+  tardar varios minutos).
 - Muestra una vista previa antes de aplicar.
 
 ### Descarga
@@ -74,6 +85,7 @@ o desde Nexus Mods (https://www.nexusmods.com/ninjagaidenfour/mods/128).
 3. Elegí un color y hacé clic en **Aplicar color**.
 4. Abrí el juego.
 
+Aplicar con el arte de los personajes activado tarda unos 3 minutos y agrega unos 180 MB a los archivos del juego.
 La primera vez, la herramienta guarda una copia de los archivos originales del juego (unos 600 MB)
 junto al exe. Para volver al rojo original, hacé clic en **Restaurar originales**.
 
@@ -86,7 +98,7 @@ junto al exe. Para volver al rojo original, hacé clic en **Restaurar originales
   la carpeta `backup` y volvé a aplicar tu color.
 - Algunos antivirus pueden advertir sobre el exe: no tiene firma digital y está empaquetado con
   PyInstaller, que suele dar falsos positivos. El código fuente completo está en este repositorio, y podés
-  ver el [análisis de VirusTotal](https://www.virustotal.com/gui/file/0083ef64c8b0a974f286c41f59281a8a4446dda2c50607b86e96b123b867b146) de la v1.0 o compilar el exe vos mismo.
+  ver el [análisis de VirusTotal](https://www.virustotal.com/gui/file/8ee790eb68befbca9111f20bde97caa4d44353e1829f509d569e647d0eb13057) de la v1.1 o compilar el exe vos mismo.
 
 ### Compilar desde el código
 Requiere Windows y Python 3 (en ejecución solo se usa la biblioteca estándar).
