@@ -831,7 +831,7 @@ class App(tk.Tk):
                 self.color.set(ap["color"].lstrip("#"))
                 self.intro.set(not ap.get("keep_intro", False) or ap.get("recolor_logo", False))
                 self.boss.set(ap.get("recolor_boss", False))
-                self.items.set(ap.get("recolor_items", False))
+                self.items.set(ap.get("recolor_items", True))     # aplicado con la 1.0: va el valor por defecto
                 self.art.set(ap.get("recolor_art", False))
         self._keep_controls = False
         self._set_status(text, color)
