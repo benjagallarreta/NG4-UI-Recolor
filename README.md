@@ -44,7 +44,7 @@ To go back to the original red, click **Restore originals**.
   and apply your color again.
 - Some antivirus programs may warn about the exe: it is not digitally signed and it is packaged with
   PyInstaller, which often causes false positives. The full source code is in this repository, and you
-  can check the [VirusTotal scan](https://www.virustotal.com/gui/file/8ee790eb68befbca9111f20bde97caa4d44353e1829f509d569e647d0eb13057) of v1.1 or build the exe yourself.
+  can check the [VirusTotal scan](https://www.virustotal.com/gui/file/f66c29a91c00bf5fa4a90359699466d5d87a00e24ac711cb432a2f35952c0d4a) of v1.1 or build the exe yourself.
 
 ### Build from source
 Requires Windows and Python 3 (only the standard library is used at runtime).
@@ -98,7 +98,7 @@ junto al exe. Para volver al rojo original, hacé clic en **Restaurar originales
   la carpeta `backup` y volvé a aplicar tu color.
 - Algunos antivirus pueden advertir sobre el exe: no tiene firma digital y está empaquetado con
   PyInstaller, que suele dar falsos positivos. El código fuente completo está en este repositorio, y podés
-  ver el [análisis de VirusTotal](https://www.virustotal.com/gui/file/8ee790eb68befbca9111f20bde97caa4d44353e1829f509d569e647d0eb13057) de la v1.1 o compilar el exe vos mismo.
+  ver el [análisis de VirusTotal](https://www.virustotal.com/gui/file/f66c29a91c00bf5fa4a90359699466d5d87a00e24ac711cb432a2f35952c0d4a) de la v1.1 o compilar el exe vos mismo.
 
 ### Compilar desde el código
 Requiere Windows y Python 3 (en ejecución solo se usa la biblioteca estándar).
